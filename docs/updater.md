@@ -1,8 +1,11 @@
 # Trade Scout Updater
 
 This optional desktop app installs the addon and checks for new releases
-while WoW is closed. **Check now** runs once. **Automatic updates** adds
-hourly checks. Save sharing is [a separate option](#private-save-handoff).
+while WoW is closed. **Check now** runs once. **Check hourly for updates**
+looks for releases in the background. One approval updates both the addon
+and this desktop app.
+The updater works with Python and Tkinter alone. No account or extra
+Python packages are required.
 
 **Check for a release first.** Open [public releases](https://github.com/fstal/trade-scout-releases/releases).
 Under the latest regular release's **Assets**, look for both
@@ -105,22 +108,31 @@ install the addon and create a launcher. Keep the helper and Python in place.
   backup folder outside AddOns. Leave `WTF` in place. The first check
   preserves your saves. If the install fails, you can put the manual folder
   back in the empty slot.
-- **Already managed?** Leave the addon in place. For a newer helper, replace
-  the reviewed `.pyz` at its original path and rerun `install-window`.
-  Save a copy of the previous helper first for rollback. Older helpers
-  cannot discover the new public releases.
-  The hourly check updates only the addon. After moving Python or switching from the private helper,
-  rerun `schedule` if enabled and `sync-schedule` if you use automatic handoff.
-  Both jobs remember absolute paths.
+- **Already managed?** Leave the addon and saves in place. If you have
+  a helper older than 0.4.0, quit the updater and replace the old
+  `TradeScout-Updater.pyz` at its original path once on each computer.
+  Keep a backup of that older helper for a rollback across this transition.
+  Open the existing launcher and choose **Check now**. For schedules
+  created before 0.3.72, turn hourly checks off and back on once so
+  they remember **Later**. New installations can skip this step.
 
 Return to step 3 for [macOS](#macos) or [Windows](#windows).
 
 ## Trade Scout Updater window
 
-Turn on **Automatic updates** for hourly checks, or leave it off and use
-**Check now** whenever you want. Closing the window keeps your choice.
-A check already in progress can finish. Turning the switch off removes
-the hourly job.
+Turn on **Check hourly for updates** or leave it off and use **Check now**.
+Closing the window keeps your choice. Turning the switch off removes the
+hourly job. A check already in progress can finish.
+
+The initial setup command installs the addon. For upgrades, both kinds of
+check open **Trade Scout update** when WoW is closed and a newer release
+is available. The dialog shows the installed and available versions.
+
+- **Update** verifies both files from the same release and installs them
+  together. The next check or launch uses the new updater at the same path.
+  Your shortcut and hourly schedule still work.
+- **Later**, Escape or closing the dialog keeps your installed copy.
+  Hourly checks skip that release. Use **Check now** to see it again.
 
 **Last check** shows the local time and result. If it says **No checks yet**,
 choose **Check now** with WoW closed. Once installed,
@@ -148,10 +160,10 @@ private copy of your newer saves.
 
 | Action | Result |
 | --- | --- |
-| `check` | Installs a newer supported release, skips an unchanged or older version and defers if WoW is open. Run again after a failed download or to resume an interrupted replacement. |
+| `check` | Installs the first release or prompts before upgrading, skips an unchanged or older version and defers if WoW is open. Run again after a failed download or to resume an interrupted replacement. |
 | `pin` | Holds the currently installed managed version until you unpin it. Scheduled checks skip the network. |
-| `unpin` | Allows the next check to install a newer version. |
-| `rollback` | While WoW is closed, archives current account saves, restores the previous managed addon and its pre-update saves, and pins that version. Works offline. |
+| `unpin` | Allows a newer version to be offered again. |
+| `rollback` | While WoW is closed, archives current account saves, restores the previous managed addon, cached updater and pre-update saves, and pins that version. Works offline. |
 | `install-window` | Adds or refreshes the desktop entry for this client. |
 | `schedule` | Registers or replaces the per-user hourly check, using absolute paths to Python, the helper and the client. |
 
@@ -173,18 +185,22 @@ The updater reads the latest regular release from
 over HTTPS. Each online check requests release metadata. A new installation
 or upgrade also requests the addon ZIP by asset ID. These anonymous requests
 expose your IP address to GitHub. They carry no saves or GitHub credentials.
-Only enable automatic updates if you trust this publisher. GitHub checksums
+Only approve upgrades if you trust this publisher. GitHub checksums
 can detect changed downloads, but a publisher can still issue a new version.
 
-The updater requires an immutable release tagged `vX.Y.Z`, a matching
-size and GitHub SHA-256, the expected package files and TOC, Forever interface
-16001, and save format 1. Changing the supported file list, interface or save
-contract requires distributing an updated helper. Replace the local pyz at
-its original path after reviewing the new helper. [GitHub release asset metadata](https://docs.github.com/en/rest/releases/assets)
+The updater requires an immutable release tagged `vX.Y.Z`. Both downloads
+must match their published size and GitHub SHA-256. The helper is executable
+Python code from the release publisher. The updater checks its embedded
+addon files against the staged addon and checks Python syntax before switching.
+The current installer still enforces the supported addon file list, Forever
+interface 16001 and save format 1. An incompatible package may require a new
+installer. [GitHub release asset metadata](https://docs.github.com/en/rest/releases/assets)
 
-Keep a private copy of each matching helper before replacing it. After
-rollback, handoff needs the helper for the restored build. If a pending
-handoff names a newer build, return to that release before resuming it.
+Keep the hidden `.TradeScout-Updater.pyz.versions` folder beside the updater.
+It stores verified copies for interrupted installs and offline rollback.
+If replacement fails, keep WoW closed, close other updater windows and use
+**Check now** to finish the approved update. A rollback to a build older
+than 0.4.0 may need the matching older helper restored manually.
 
 The helper verifies its installed files before changing them. For all accounts it
 copies the active TradeScout.lua and any TradeScout.lua.bak byte-for-byte. It checks
@@ -213,20 +229,56 @@ with game startup.
 
 ## Private save handoff
 
+Finish pending handoffs before changing versions. Approve **Update** once
+on each computer. Handoff can pause while the two builds differ. It resumes
+when both installations match. If a pending handoff names a newer build
+after rollback, return to that release before resuming it. If Python or
+the helper moved, rerun `sync-schedule` if you use automatic handoff.
+
 The helper pairs one account per managed Forever installation. Use the
 same helper, addon build, Google account and OAuth desktop client on both
 machines. Each installation needs its own save writer. If the saves already
 diverged after cloning an initialized writer, keep both originals for review.
 Those allocations can describe different trades with identical identifiers.
 
+### Set up Google Personal mode once
+
+Use this for **your own computers with one Google account**. Google Personal
+mode accepts only the account that created the client. It needs no public
+website, brand review or weekly test-user consent. Access can still expire
+or be revoked. The addon and release checks work without Google.
+
+**Already paired?** Keep your current client. Personal mode cannot be
+converted to or from External or Internal. A new project may not see the
+old project's snapshots. Keep the original credentials, saves and backups
+until you have verified a migration. Signing in again does not migrate a stream.
+
+1. In a browser, check the Google account in the top right of
+   [Personal mode setup](https://console.cloud.google.com/auth/overview/personal).
+   Use the account you will use on both computers. Choose a dedicated project
+   for Trade Scout if offered. Google creates a project on first setup.
+2. Under **Application type**, choose **Desktop app**. Leave the AI agent
+   option unchecked. Review the terms and, if you agree, accept and choose
+   **Continue**. In **OAuth client created**, choose **Download JSON** before
+   closing the dialog. You may not be able to download the full secret again.
+3. In the [Google API Library](https://console.cloud.google.com/apis/library/drive.googleapis.com),
+   check the project selector at the top. In the same project, choose
+   **Enable** for Google Drive API if needed. If you see **Manage**, it's enabled.
+4. Keep the JSON private and transfer it securely to your other computer.
+   Never send it to another player or put it in a repository or release.
+   Each computer signs in separately. Never copy the helper's credentials
+   folder between machines.
+
+[Google's Personal mode guide](https://support.google.com/cloud/answer/15544987?hl=en)
+· [Account and expiry rules](https://support.google.com/cloud/answer/15549945?hl=en)
+
 ### Connect once on each machine
 
-Enable the Google Drive API in a Google Cloud project, configure the OAuth
-consent screen, create a **Desktop app** OAuth client and download its JSON
-privately. The helper uses browser sign-in, a loopback callback and the
-`drive.appdata` scope. The first setup costs one project and desktop client,
-then one consent on each computer. External projects in Testing normally
-need fresh consent after seven days. [Desktop OAuth setup](https://developers.google.com/identity/protocols/oauth2/native-app) · [Refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration) · [Private application data](https://developers.google.com/workspace/drive/api/guides/appdata)
+The helper opens your browser and receives the result on a local loopback
+address. Choose the creator account and check that the requested Drive access
+is limited to [private app data](https://developers.google.com/workspace/drive/api/guides/appdata)
+(`drive.appdata`). Cancel if the account or permissions look wrong.
+`client_user_mismatch` means you need the creator account.
 
 Use a supported python.org Python with a permanent virtual environment. Install
 the optional dependencies into the interpreter that runs the helper. Prefix

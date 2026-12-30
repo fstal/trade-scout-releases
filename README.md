@@ -16,8 +16,8 @@ only the instructions. Downloads require no GitHub account.
 
 Open the latest regular release. Under **Assets**, select
 `TradeScout-X.Y.Z-experimental.zip` with the release's version number.
-For automatic updates instead, start with the [macOS](docs/updater.md#macos)
-or [Windows](docs/updater.md#windows) guide. The updater handles installation.
+For hourly update prompts instead, start with the [macOS](docs/updater.md#macos)
+or [Windows](docs/updater.md#windows) guide. Starting with 0.4.0, one approval updates both the addon and the updater.
 
 ### 2. Copy the TradeScout folder
 
