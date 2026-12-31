@@ -138,6 +138,9 @@ is available. The dialog shows the installed and available versions.
 choose **Check now** with WoW closed. Once installed,
 [check that the addon loaded](../README.md#3-check-that-it-loaded).
 
+Paired installations also show **Save sync**. Use **Sync and review** to
+[resolve competing settings](#conflicts-interruptions-and-recovery).
+
 ## Troubleshooting
 
 | What you see | What to do |
@@ -299,6 +302,13 @@ per-client application data folder under **Trade Scout Updater**. Keep the
 desktop client JSON and that local folder private. Repeat `sync-auth` to
 renew consent.
 
+For the desktop controls, run `install-window` with that same environment
+after installing the sync dependencies. This refreshes an existing shortcut.
+The environment needs Tkinter as well as the sync packages.
+
+- macOS — `~/trade-scout-env/bin/python TradeScout-Updater.pyz "$client" install-window`
+- Windows — `& "$env:LOCALAPPDATA\TradeScoutEnv\Scripts\python.exe" TradeScout-Updater.pyz $client install-window`
+
 1. With WoW closed, run `sync-accounts` and use the exact account label
    from the output. On the first machine run `sync-pair --account "ACCOUNT"`.
    Keep the returned stream ID for the second machine.
@@ -324,10 +334,25 @@ renew consent.
 failed when the addon loaded, or the previous logout still awaits handoff.
 This covers reopening WoW before the scheduled helper gets a turn. Play can continue with the local save. Close
 WoW and run `sync` for the outcome. **Sync needs review** means a preview,
-accounting ambiguity or setting needs attention. Inspect `sync-preview`.
+accounting ambiguity or setting needs attention. Use `sync-preview` for
+first pairing or accounting issues.
 The title returns to its normal appearance at a subsequent clean launch.
 
-For a competing setting, find the item in `choices.buy` or `choices.sell`.
+### Resolve a Buy or Sell setting
+
+1. Close WoW. In **Trade Scout Updater**, under **Save sync**, choose
+   **Sync and review**. This runs a normal sync and shows any disputed settings.
+2. Check the item ID, name when available, and setting. Select the value to
+   keep. **This computer** and **Other computer** identify the sources when
+   known. The count shows how many other settings still need a decision,
+   including any you skipped with **Next**.
+3. Choose **Apply choice** to save that field. If one side removed the item,
+   **Remove item** deletes its entire entry in that tool. The other computer
+   receives the decision on its next sync.
+4. Repeat for remaining settings or close the window to leave them unresolved.
+   If a save changed during review, choose **Sync and review** again.
+
+The command line remains available. Find the item in `choices.buy` or `choices.sell`.
 Each field has two ordered alternatives, including the writer, value and
 whether the source removed the item. Choose side 1 or 2 for that item's
 disputed fields, for example `sync-resolve --choose buy 4306 2 --approval TOKEN`
@@ -335,6 +360,8 @@ with the token from the latest preview. Add `--field averageCap` to choose just
 one field. A removal choice removes the item. Other
 items remain available. Concurrent changes have no proven time order.
 The other machine receives the decision on its next handoff.
+
+### Interruptions and recovery
 
 Disconnected work stays in the account save. A timeout, expired consent,
 full Drive, different addon build or damaged snapshot leaves an exception.
